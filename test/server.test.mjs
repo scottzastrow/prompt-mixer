@@ -13,10 +13,19 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Socket } from 'node:net';
-import { server } from '../server.mjs';
+import { resolveModel, server } from '../server.mjs';
 import { RequestLimits } from '../limits.mjs';
 
 const realFetch = globalThis.fetch;
+const expectedModel = resolveModel(process.env.OPENAI_MODEL);
+
+test('uses Terra by default and upgrades retired service settings while keeping custom models', () => {
+  for (const setting of [undefined, '', '  ', 'gpt-5-mini', 'gpt-5-mini-2025-08-07']) {
+    assert.equal(resolveModel(setting), 'gpt-6.1-terra');
+  }
+  assert.equal(resolveModel('gpt-6-luna'), 'gpt-6-luna');
+});
+
 const structuredOutput = (answer, followUp = null) => JSON.stringify({ answer, follow_up: followUp });
 
 const TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
@@ -136,6 +145,7 @@ test('uses server side key and returns model output without exposing credentials
     assert.match(submitted.instructions, /予測した出力は、実行結果ではなく予想される出力として正直に説明してください/);
     assert.match(submitted.instructions, /follow_up\.prompt は同じ行動を直接依頼するプロンプトにしてください/);
     assert.match(submitted.instructions, /複数の選択肢からユーザーに選ばせてはいけません/);
+    assert.equal(submitted.model, expectedModel);
     assert.equal(submitted.max_output_tokens, 3000);
     assert.deepEqual(submitted.reasoning, { effort: 'low' });
     assert.equal(submitted.text.format.type, 'json_schema');
@@ -192,6 +202,7 @@ test('generates a follow-up from ordered history and allows another structured o
       { role: 'assistant', content: 'Earlier response.' },
       { role: 'user', content: 'Give a worked example.' },
     ]);
+    assert.equal(submitted.model, expectedModel);
     assert.equal(submitted.text.format.name, 'prompt_mixer_follow_up');
     assert.deepEqual(submitted.text.format.schema.properties.follow_up.anyOf.map(schema => schema.type), ['object', 'null']);
     assert.match(submitted.instructions, /exactly one concrete action the user can accept or decline with Yes or No/);
@@ -574,7 +585,7 @@ test('logs success, rate-limit, and upstream terminal outcomes with safe correla
     assert.equal(successEnd.level, 'info');
     assert.equal(successEnd.context.outcome, 'success');
     assert.equal(successEnd.context.status, 200);
-    assert.equal(successEnd.context.model, 'gpt-5-mini');
+    assert.equal(successEnd.context.model, expectedModel);
     assert.equal(successEnd.context.locale, 'en');
     assert.deepEqual(successEnd.context.usage, { inputTokens: 11, outputTokens: 4, totalTokens: 15, reasoningTokens: 1 });
     assert.equal(typeof successEnd.context.durationMs, 'number');

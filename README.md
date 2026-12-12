@@ -10,13 +10,14 @@ Requires Node.js 20 or newer and an OpenAI API key with API billing enabled. API
 In a PowerShell terminal in this repository:
 
 ```powershell
+npm ci
 $env:OPENAI_API_KEY = 'your-key-here'
 npm start
 ```
 
-Open http://127.0.0.1:8081. Set `OPENAI_MODEL` to change the default `gpt-5-mini`. Remove the key from your shell when finished (`Remove-Item Env:OPENAI_API_KEY`). Never enter a key in browser code, Copilot Chat, screenshots, or Git. `python -m http.server` only serves the old static UI; it cannot generate AI responses.
+Open http://127.0.0.1:8081. Generate and Follow-up default to `gpt-6.1-terra`. Set `OPENAI_MODEL` to use another supported model. The retired `gpt-5-mini` alias and its 2025-08-07 snapshot both resolve to Terra. Remove the key from your shell when finished (`Remove-Item Env:OPENAI_API_KEY`). Never enter a key in browser code, Copilot Chat, screenshots, or Git. `python -m http.server` only serves the old static UI; it cannot generate AI responses.
 
-Run `npm test` for a local server check with a simulated OpenAI response. A live AI smoke test requires the key and network access.
+Run `npm test` for a local server check with a simulated OpenAI response. With the server running, `node scripts/verify-ai.mjs` sends two small billable requests to the local app. It checks that Generate answers 42 and Follow-up doubles that answer to 84. These requests count toward the normal limits and successful answers are logged.
 
 ## Deployment
 

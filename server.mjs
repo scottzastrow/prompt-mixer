@@ -23,7 +23,14 @@ const require = createRequire(import.meta.url);
 const pdfFonts = require('pdfmake/build/vfs_fonts.js');
 const port = Number(process.env.PORT || 8081);
 const host = process.env.HOST || '127.0.0.1';
-const model = process.env.OPENAI_MODEL || 'gpt-5-mini';
+const defaultModel = 'gpt-6.1-terra';
+// Older installations explicitly pin the retired model in their systemd environment.
+export function resolveModel(configured) {
+  const name = configured?.trim();
+  if (!name || name === 'gpt-5-mini' || name === 'gpt-5-mini-2025-08-07') return defaultModel;
+  return name;
+}
+const model = resolveModel(process.env.OPENAI_MODEL);
 const MAX_FOLLOW_UP_TURNS = 8;
 const MAX_CONVERSATION_CODE_POINTS = 24000;
 const MAX_FOLLOW_UP_BODY_BYTES = 200_000;
@@ -421,5 +428,5 @@ export const server = createServer(async (req, res) => {
 });
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  server.listen(port, host, () => logEvent('info', 'server_start', { host, port }));
+  server.listen(port, host, () => logEvent('info', 'server_start', { host, port, model }));
 }
